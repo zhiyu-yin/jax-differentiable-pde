@@ -23,6 +23,8 @@ A differentiable solver can converge to the wrong physical parameters. This proj
 
 All values, definitions and archived sources appear in the [key-results table](docs/final_key_results.md) and [technical report](docs/final_project_report.md). These are protocol-specific findings, not universal performance claims.
 
+[Post-v1.0 calibration-noise studies](followups/README.md) summarize the independent replication and link the four follow-up experiments.
+
 ## Repository structure
 
 ```text
