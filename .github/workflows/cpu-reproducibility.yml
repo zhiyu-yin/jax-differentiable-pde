@@ -1,0 +1,40 @@
+name: Linux CPU reproducibility
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      JAX_PLATFORMS: cpu
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - name: Install constrained CPU dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt -c constraints-linux-cpu.txt
+          .venv/bin/python -m pip check
+      - name: Record the resolved environment
+        run: |
+          .venv/bin/python -m pip list --format=freeze
+          .venv/bin/python -m scripts.verify_reproduction environment
+      - name: Run quickstart
+        run: .venv/bin/python -m examples.quickstart
+      - name: Run the offline test suite
+        run: .venv/bin/python -m pytest -q
+      - name: Verify archived files and regenerate figures
+        run: .venv/bin/python -m scripts.verify_reproduction artifacts
