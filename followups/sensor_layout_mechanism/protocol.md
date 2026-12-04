@@ -39,3 +39,8 @@ mean C-induced shifts. Report unexplained differences for spread and
 bias after these comparisons. All summaries use the same 79 × 80
 grid and the same 80 C IDs across layouts. No new inferential
 intervals are planned.
+
+The smaller finite-difference step exceeded the tolerance for three
+joint_E full-calibration q columns. Keep those errors and also check
+both columns at step 1e-4 to reduce subtraction roundoff. The same 1e-7
+tolerance applies at the coarser step. M1 passed at both steps.
