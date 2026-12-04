@@ -1,8 +1,8 @@
 # Reproduction guide
 
-## Validated environment
+## Archived release environment
 
-Python 3.10.8; packages: {'jax': '0.6.2', 'jaxlib': '0.6.2', 'numpy': '2.2.6', 'pytest': '9.1.1', 'matplotlib': '3.10.9'}. CPU/macOS hardware details for archived timing are in [Stage 11](stage11_results.json), `environment`. This run uses the existing CPU environment. `requirements.txt` retains the project policy of unpinned direct dependencies: JAX, pytest, matplotlib. NumPy is supplied by JAX. No pandas, seaborn or additional ML framework was added. Exact future-version reproducibility is not promised; the versions here identify the validated environment.
+Python 3.10.8; packages: {'jax': '0.6.2', 'jaxlib': '0.6.2', 'numpy': '2.2.6', 'pytest': '9.1.1', 'matplotlib': '3.10.9'}. CPU/macOS hardware details for archived timing are in [Stage 11](stage11_results.json), `environment`. The release used that macOS CPU environment. `requirements.txt` retains the project policy of unpinned direct dependencies: JAX, pytest, matplotlib. NumPy is supplied by JAX. No pandas, seaborn or additional ML framework was added. Exact future-version reproducibility is not promised; the versions here identify the validated environment.
 
 ## Quick reproduction — no heavy studies
 
@@ -17,6 +17,28 @@ python3 -m venv .venv
 ```
 
 The quickstart evaluates a loss and gradient, not optimization. Its warmed execution is below a few seconds on the validated machine. Tests take about 36 seconds here; figure rendering takes seconds after font-cache setup. Figure data come only from archived JSON. To regenerate documentation/audits, capture pytest to `docs/stage12_pytest.txt`, then run `python -m experiments.final_synthesis`. The synthesis script checks the pre-existing `docs/stage12_preservation.json`; do not replace that baseline to hide a mismatch.
+
+## Clean Linux CPU check
+
+The [Linux CPU workflow](../.github/workflows/cpu-reproducibility.yml) uses Ubuntu 24.04 x86-64 and Python 3.10. The runner supplies the patch version and records it in the log. [The CI constraints](../constraints-linux-cpu.txt) retain the release versions of JAX, jaxlib, NumPy, pytest and Matplotlib and constrain their Python 3.10 dependencies. The general installation still uses the unpinned `requirements.txt`.
+
+From a fresh checkout that includes the `v1.0` tag, use a clean Linux x86-64 environment with Python 3.10, Git and tar. These are the same checks the workflow runs:
+
+```sh
+python3.10 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt -c constraints-linux-cpu.txt
+.venv/bin/python -m pip check
+export JAX_PLATFORMS=cpu
+.venv/bin/python -m pip list --format=freeze
+.venv/bin/python -m scripts.verify_reproduction environment
+.venv/bin/python -m examples.quickstart
+.venv/bin/python -m pytest -q
+.venv/bin/python -m scripts.verify_reproduction artifacts
+```
+
+Pytest uses its exit status to pass or fail the workflow and reports the observed count. The historical count is 124. The artifact check requires exact SHA-256 hashes for all 63 files in the committed preservation manifest and checks the manifest against `v1.0`. It renders from committed data in a temporary copy of `HEAD`, with the expected PNG/SVG files removed from its output directory before rendering. It checks the exact inventory, decodes each PNG, parses each SVG and verifies both regenerated provenance files against the release.
+
+The log compares every rendered SHA-256 with the release asset. It also reports PNG dimensions and normalized mean absolute RGBA pixel differences, resizing to the release dimensions for this diagnostic if the crop changes. For SVG it reports the viewBox and both hashes for any mismatch. Font, rasterizer and compression differences can affect rendered bytes across platforms. The rendering check requires readable files and exact provenance. The pixel differences are descriptive and do not establish visual or scientific equivalence. The archived science keeps strict hash checks. This workflow never runs Stage 12 synthesis or the heavy studies.
 
 ## Full reproduction — separate disposable workspace
 
